@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>FleetPilot — Driver Trip App</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0b0b0c;
+    --bg2: #111114;
+    --bg3: #17171b;
+    --bg4: #1e1e24;
+    --border: #252530;
+    --border2: #2e2e3a;
+    --text: #f2f2f4;
+    --text2: #9090a0;
+    --text3: #55555f;
+    --amber: #E9A23B;
+    --amber-bg: #231a08;
+    --amber-border: #3d2e0f;
+    --green: #4bbd6f;
+    --green-bg: #0d1f14;
+    --green-border: #1a3824;
+    --blue: #5ba4e8;
+    --blue-bg: #0c1b2e;
+    --blue-border: #1a3050;
+    --red: #e85b5b;
+    --red-bg: #1f0e0e;
+    --red-border: #3a1a1a;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --radius-pill: 30px;
+    --font: 'DM Sans', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  html, body {
+    height: 100%;
+    background: #06060a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: var(--font);
+    overflow: hidden;
+  }
+
+  /* === PHONE SHELL === */
+  .phone-shell {
+    width: 375px;
+    height: 812px;
+    background: #1a1a1e;
+    border-radius: 48px;
+    padding: 12px;
+    border: 1.5px solid #2a2a30;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.04);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  .phone-notch {
+    width: 120px; height: 6px;
+    background: #0d0d0f;
+    border-radius: 3px;
+    margin: 0 auto 8px;
+  }
+  .phone-screen {
+    flex: 1;
+    background: var(--bg);
+    border-radius: 38px;
+    overflow: hidden;
+    position: relative;
+  }
+  .phone-home-bar {
+    width: 100px; height: 4px;
+    background: #252530;
+    border-radius: 2px;
+    margin: 7px auto 0;
+  }
+
+  /* === STATUS BAR === */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 20px 6px;
+    background: var(--bg);
+  }
+  .status-bar .time { font-size: 13px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+  .status-icons { display: flex; gap: 5px; align-items: center; }
+  .status-icons span { font-size: 12px; color: var(--text2); }
+
+  /* === VIEW LAYER === */
+  .view { display: none; flex-direction: column; height: 100%; animation: fadeUp 0.22s ease; }
+  .view.active { display: flex; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* === SCROLLABLE BODY === */
+  .scroll-body { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .scroll-body::-webkit-scrollbar { display: none; }
+
+  /* === TOP NAV === */
+  .top-nav {
+    padding: 12px 20px 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    flex-shrink: 0;
+  }
+  .back-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .back-btn:hover { background: var(--bg4); }
+  .nav-title { font-size: 15px; font-weight: 500; color: var(--text); flex: 1; }
+  .nav-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+
+  /* === SECTIONS === */
+  .section { padding: 16px 20px; }
+  .section + .section { border-top: 1px solid var(--border); }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--text3); font-family: var(--mono); letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 10px; }
+
+  /* === CARDS === */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .card + .card { margin-top: 10px; }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .card-title { font-size: 15px; font-weight: 500; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+  /* === BADGES === */
+  .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 4px 10px; border-radius: var(--radius-pill); font-family: var(--mono); letter-spacing: 0.3px; }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .badge-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+  .badge-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .badge-gray { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .badge-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+  /* === BUTTONS === */
+  .btn { width: 100%; padding: 14px; border-radius: var(--radius); font-size: 15px; font-weight: 500; font-family: var(--font); cursor: pointer; border: none; transition: all 0.15s; letter-spacing: 0.2px; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--amber); color: #0d0d0f; }
+  .btn-primary:hover { background: #f5b24a; }
+  .btn-primary:disabled { background: var(--bg3); color: var(--text3); cursor: not-allowed; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--bg4); }
+  .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn + .btn { margin-top: 8px; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn { flex: 1; }
+
+  /* === PROGRESS BAR === */
+  .prog-wrap { background: var(--bg3); border-radius: 4px; height: 4px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--amber); border-radius: 4px; transition: width 0.4s ease; }
+  .prog-fill.green { background: var(--green); }
+  .prog-labels { display: flex; justify-content: space-between; margin-top: 5px; }
+  .prog-labels span { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* === INFO ROWS === */
+  .info-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; }
+  .info-row + .info-row { border-top: 1px solid var(--border); }
+  .info-label { font-size: 12px; color: var(--text2); }
+  .info-val { font-size: 13px; color: var(--text); font-weight: 500; text-align: right; }
+  .info-val.mono { font-family: var(--mono); }
+  .info-val.amber { color: var(--amber); }
+  .info-val.green { color: var(--green); }
+  .info-val.blue { color: var(--blue); }
+
+  /* === SUBTRIP LIST ROW === */
+  .sub-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .sub-row:last-child { border-bottom: none; }
+  .sub-num { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; transition: all 0.2s; }
+  .sub-num-queued { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .sub-num-active { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+  .sub-num-done { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+  .sub-info { flex: 1; }
+  .sub-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .sub-name.muted { color: var(--text3); }
+  .sub-meta { display: flex; gap: 6px; margin-top: 2px; }
+  .sub-meta span { font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* === OTP INPUT === */
+  .otp-container { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
+  .otp-box { width: 52px; height: 58px; background: var(--bg3); border: 1.5px solid var(--border2); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: var(--amber); font-family: var(--mono); transition: border-color 0.15s; cursor: default; }
+  .otp-box.filled { border-color: var(--amber-border); background: var(--amber-bg); }
+  .otp-box.cursor { border-color: var(--amber); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{border-color:var(--amber)} 50%{border-color:var(--amber-border)} }
+
+  /* === CHECKLIST === */
+  .check-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .check-row:last-child { border-bottom: none; }
+  .check-box { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--border2); background: transparent; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; transition: all 0.15s; }
+  .check-box.checked { background: var(--green-bg); border-color: var(--green-border); }
+  .check-label { font-size: 13px; color: var(--text); transition: color 0.15s; flex: 1; }
+  .check-label.done { color: var(--text3); }
+
+  /* === TIMELINE === */
+  .timeline { padding: 0 4px; }
+  .tl-item { display: flex; gap: 14px; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+  .tl-dot-green { background: var(--green); }
+  .tl-dot-amber { background: var(--amber); border: 2px solid var(--amber-border); }
+  .tl-dot-gray { background: var(--bg4); border: 1.5px solid var(--border2); }
+  .tl-line { flex: 1; width: 1.5px; background: var(--border); margin: 3px 0; min-height: 28px; }
+  .tl-content { padding-bottom: 20px; flex: 1; }
+  .tl-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .tl-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+
+  /* === MAP MOCK === */
+  .map-mock { background: var(--bg2); border-radius: var(--radius); border: 1px solid var(--border); height: 110px; overflow: hidden; position: relative; }
+  .map-grid-line-h { position: absolute; left: 0; right: 0; height: 1px; background: var(--border); }
+  .map-grid-line-v { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--border); }
+  .map-route-line { position: absolute; height: 2px; background: var(--amber); opacity: 0.5; transform-origin: left center; }
+  .map-dot { position: absolute; border-radius: 50%; }
+  .map-dot-origin { width: 12px; height: 12px; background: var(--amber); }
+  .map-dot-store { width: 8px; height: 8px; background: var(--blue); }
+  .map-dot-active { width: 10px; height: 10px; background: var(--green); border: 2px solid var(--green-bg); animation: pulse-dot 1.5s infinite; }
+  @keyframes pulse-dot { 0%,100%{box-shadow:0 0 0 0 rgba(75,189,111,0.4)} 50%{box-shadow:0 0 0 6px rgba(75,189,111,0)} }
+  .map-label { position: absolute; font-size: 9px; font-family: var(--mono); color: var(--text3); white-space: nowrap; }
+
+  /* === STAT GRID === */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; }
+  .stat-label { font-size: 10px; color: var(--text3); font-family: var(--mono); letter-spacing: 0.5px; text-transform: uppercase; }
+  .stat-val { font-size: 20px; font-weight: 600; color: var(--text); margin-top: 4px; }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.blue { color: var(--blue); }
+
+  /* === SUCCESS CENTER === */
+  .success-center { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 20px 0; }
+  .success-icon { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 14px; }
+  .success-title { font-size: 20px; font-weight: 600; color: var(--text); }
+  .success-sub { font-size: 13px; color: var(--text2); margin-top: 5px; }
+  .success-mono { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 3px; }
+
+  /* === AVATAR === */
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--blue); flex-shrink: 0; }
+
+  /* === ITEM ROW === */
+  .item-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .item-row:last-child { border-bottom: none; }
+  .sku-tag { background: var(--bg3); border-radius: 6px; padding: 3px 8px; font-size: 10px; font-family: var(--mono); color: var(--text3); flex-shrink: 0; }
+  .item-name { flex: 1; font-size: 13px; color: var(--text); }
+  .item-qty { font-size: 13px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+
+  /* === DIVIDER === */
+  .divider { height: 1px; background: var(--border); }
+
+  /* === FLOATING TOAST === */
+  .toast { position: absolute; bottom: 70px; left: 16px; right: 16px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; color: var(--text2); z-index: 100; opacity: 0; transform: translateY(8px); transition: all 0.25s; pointer-events: none; text-align: center; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* === SCROLLABLE FIX FOR BOTTOM BUTTONS === */
+  .bottom-actions { padding: 12px 20px 16px; flex-shrink: 0; border-top: 1px solid var(--border); background: var(--bg); }
+
+  /* === VEHICLE META TAGS === */
+  .meta-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .meta-tag { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-pill); padding: 3px 10px; font-size: 11px; color: var(--text3); font-family: var(--mono); }
+
+  /* === ETA STRIP === */
+  .eta-strip { display: flex; gap: 8px; margin-top: 10px; }
+  .eta-box { flex: 1; background: var(--bg3); border-radius: var(--radius-sm); padding: 8px; text-align: center; }
+  .eta-box-label { font-size: 10px; color: var(--text3); font-family: var(--mono); text-transform: uppercase; }
+  .eta-box-val { font-size: 14px; font-weight: 500; color: var(--text); margin-top: 3px; }
+  .eta-box-val.amber { color: var(--amber); }
+
+  /* HOME GREETING BG */
+  .greeting-bg { background: linear-gradient(135deg, #141418 0%, #0d1520 100%); padding: 20px; border-bottom: 1px solid var(--border); }
+  .greeting-row { display: flex; justify-content: space-between; align-items: center; }
+  .greeting-text .hey { font-size: 12px; color: var(--text3); font-family: var(--mono); }
+  .greeting-text .name { font-size: 20px; font-weight: 600; color: var(--text); margin-top: 3px; }
+  .greeting-text .license { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<div class="phone-shell">
+  <div class="phone-notch"></div>
+  <div class="phone-screen" id="app">
+
+    <!-- STATUS BAR (always visible) -->
+    <div class="status-bar" id="statusBar">
+      <span class="time" id="clockTime">09:00</span>
+      <div class="status-icons">
+        <span>▲</span>
+        <span>WiFi</span>
+        <span>100%</span>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <!-- ======================== VIEW: HOME ======================== -->
+    <div class="view active" id="view-home">
+      <div class="scroll-body">
+        <div class="greeting-bg">
+          <div class="greeting-row">
+            <div class="greeting-text">
+              <div class="hey">GOOD MORNING</div>
+              <div class="name" id="home-driver-name">Rajesh Kumar</div>
+              <div class="license" id="home-driver-license">DL: MH04-2021-0034782</div>
+            </div>
+            <div class="avatar" id="home-avatar">RK</div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">TODAY'S ASSIGNMENT</div>
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="home-trip-id">TRIP-2024-0847</div>
+                <div class="card-sub" id="home-trip-origin">Origin: JSFC Warehouse</div>
+              </div>
+              <span class="badge badge-amber" id="home-trip-status">PENDING</span>
+            </div>
+            <div class="meta-tags" id="home-meta-tags"></div>
+            <div style="margin-top:14px;" class="prog-wrap">
+              <div class="prog-fill" id="home-progress" style="width:0%"></div>
+            </div>
+            <div class="prog-labels">
+              <span id="home-prog-text">0 / 4 delivered</span>
+              <span id="home-prog-pct">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">VEHICLE INFO</div>
+          <div class="card">
+            <div class="info-row">
+              <span class="info-label">Truck Number</span>
+              <span class="info-val mono" id="home-truck">MH04-AB-1234</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Capacity</span>
+              <span class="info-val" id="home-capacity">8.5 Tons</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Driver ID</span>
+              <span class="info-val mono" id="home-driver-id">DRV-00482</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">QUICK STATS</div>
+          <div class="stat-grid" id="home-stats"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" onclick="goto('trip-details')">View Trip Details →</button>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: TRIP DETAILS ======================== -->
+    <div class="view" id="view-trip-details">
+      <div class="top-nav">
+        <button class="back-btn" onclick="goto('home')">‹</button>
+        <div>
+          <div class="nav-title" id="td-title">Trip Details</div>
+          <div class="nav-sub" id="td-sub">TRIP-2024-0847</div>
+        </div>
+        <span class="badge badge-amber" id="td-status">NOT STARTED</span>
+      </div>
+      <div class="scroll-body">
+        <div class="section">
+          <div class="section-label">ROUTE MAP</div>
+          <div class="map-mock" id="td-map"></div>
+        </div>
+        <div class="section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="section-label" style="margin-bottom:0;" id="td-stops-label">4 SUBTRIPS</div>
+            <span class="badge badge-gray" id="td-load-weight">Total: 8,500 units</span>
+          </div>
+          <div id="td-subtrip-list"></div>
+        </div>
+        <div class="section">
+          <div class="section-label">TRIP INFO</div>
+          <div class="card" id="td-info"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" id="td-action-btn" onclick="goto('loading')">Proceed to Load Truck →</button>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: LOADING AT JSFC ======================== -->
+    <div class="view" id="view-loading">
+      <div class="top-nav">
+        <button class="back-btn" onclick="goto('trip-details')">‹</button>
+        <div>
+          <div class="nav-title">Load Truck</div>
+          <div class="nav-sub">JSFC Warehouse</div>
+        </div>
+        <span class="badge badge-blue">LOADING</span>
+      </div>
+      <div class="scroll-body">
+        <div class="section">
+          <div class="section-label">LOAD SUMMARY</div>
+          <div class="card" id="load-summary"></div>
+        </div>
+        <div class="section">
+          <div class="section-label">SUPERVISOR OTP</div>
+          <div style="text-align:center; margin-bottom:10px;">
+            <div style="font-size:12px; color:var(--text3); font-family:var(--mono);">Enter 4-digit OTP from warehouse supervisor</div>
+          </div>
+          <div class="otp-container" id="load-otp-display">
+            <div class="otp-box cursor" id="otp0">_</div>
+            <div class="otp-box" id="otp1">_</div>
+            <div class="otp-box" id="otp2">_</div>
+            <div class="otp-box" id="otp3">_</div>
+          </div>
+          <div style="text-align:center; font-size:11px; color:var(--text3); font-family:var(--mono);" id="otp-hint">Supervisor OTP: <strong style="color:var(--amber);">4782</strong></div>
+
+          <!-- Numpad -->
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px;" id="numpad">
+            <button class="btn btn-ghost" onclick="otpInput('1')">1</button>
+            <button class="btn btn-ghost" onclick="otpInput('2')">2</button>
+            <button class="btn btn-ghost" onclick="otpInput('3')">3</button>
+            <button class="btn btn-ghost" onclick="otpInput('4')">4</button>
+            <button class="btn btn-ghost" onclick="otpInput('5')">5</button>
+            <button class="btn btn-ghost" onclick="otpInput('6')">6</button>
+            <button class="btn btn-ghost" onclick="otpInput('7')">7</button>
+            <button class="btn btn-ghost" onclick="otpInput('8')">8</button>
+            <button class="btn btn-ghost" onclick="otpInput('9')">9</button>
+            <button class="btn btn-ghost" onclick="otpClear()" style="font-size:12px;">CLR</button>
+            <button class="btn btn-ghost" onclick="otpInput('0')">0</button>
+            <button class="btn btn-ghost" onclick="otpBackspace()" style="font-size:16px;">⌫</button>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">PRE-TRIP CHECKLIST</div>
+          <div id="load-checklist"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" id="start-trip-btn" disabled onclick="startTrip()">START TRIP</button>
+        <div style="text-align:center; margin-top:6px; font-size:11px; color:var(--text3);" id="start-trip-hint">Complete OTP + all checklist items</div>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: ACTIVE TRIP ======================== -->
+    <div class="view" id="view-active-trip">
+      <div class="top-nav">
+        <button class="back-btn" onclick="goto('trip-details')">‹</button>
+        <div>
+          <div class="nav-title">Trip In Progress</div>
+          <div class="nav-sub" id="at-trip-id">TRIP-2024-0847</div>
+        </div>
+        <span class="badge badge-green badge-dot">LIVE</span>
+      </div>
+      <div class="scroll-body">
+        <div class="section">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+            <span class="info-label">Overall Progress</span>
+            <span style="font-size:11px; color:var(--amber); font-family:var(--mono);" id="at-prog-label">0 / 4</span>
+          </div>
+          <div class="prog-wrap"><div class="prog-fill" id="at-progress" style="width:0%"></div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">CURRENT DESTINATION</div>
+          <div class="card" style="border-color:var(--amber-border);" id="at-current-card">
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">ALL SUBTRIPS</div>
+          <div id="at-subtrip-list"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" id="at-arrive-btn" onclick="arriveAtStore()">I've Arrived at Store →</button>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: ARRIVED AT STORE ======================== -->
+    <div class="view" id="view-arrived">
+      <div class="top-nav">
+        <button class="back-btn" onclick="goto('active-trip')">‹</button>
+        <div>
+          <div class="nav-title" id="arr-store-name">Store Name</div>
+          <div class="nav-sub" id="arr-subtrip-label">Subtrip 1 of 4</div>
+        </div>
+        <span class="badge badge-blue">ARRIVED</span>
+      </div>
+      <div class="scroll-body">
+        <div class="section">
+          <div class="section-label">STORE INFO</div>
+          <div class="card" id="arr-store-info"></div>
+        </div>
+        <div class="section">
+          <div class="section-label">ITEMS TO DELIVER</div>
+          <div id="arr-items-list"></div>
+        </div>
+        <div class="section">
+          <div class="section-label">DELIVERY OTP FROM STORE</div>
+          <div style="text-align:center; font-size:12px; color:var(--text3); font-family:var(--mono); margin-bottom:10px;">Enter OTP provided by store receiver</div>
+          <div class="otp-container" id="delivery-otp-display">
+            <div class="otp-box cursor" id="dotp0">_</div>
+            <div class="otp-box" id="dotp1">_</div>
+            <div class="otp-box" id="dotp2">_</div>
+            <div class="otp-box" id="dotp3">_</div>
+          </div>
+          <div style="text-align:center; font-size:11px; color:var(--text3); font-family:var(--mono);" id="dotp-hint">Store OTP: <strong style="color:var(--amber);"></strong></div>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px;">
+            <button class="btn btn-ghost" onclick="dotpInput('1')">1</button>
+            <button class="btn btn-ghost" onclick="dotpInput('2')">2</button>
+            <button class="btn btn-ghost" onclick="dotpInput('3')">3</button>
+            <button class="btn btn-ghost" onclick="dotpInput('4')">4</button>
+            <button class="btn btn-ghost" onclick="dotpInput('5')">5</button>
+            <button class="btn btn-ghost" onclick="dotpInput('6')">6</button>
+            <button class="btn btn-ghost" onclick="dotpInput('7')">7</button>
+            <button class="btn btn-ghost" onclick="dotpInput('8')">8</button>
+            <button class="btn btn-ghost" onclick="dotpInput('9')">9</button>
+            <button class="btn btn-ghost" onclick="dotpClear()" style="font-size:12px;">CLR</button>
+            <button class="btn btn-ghost" onclick="dotpInput('0')">0</button>
+            <button class="btn btn-ghost" onclick="dotpBackspace()" style="font-size:16px;">⌫</button>
+          </div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" id="end-subtrip-btn" disabled onclick="endSubtrip()">Confirm & End Subtrip →</button>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: SUBTRIP COMPLETED ======================== -->
+    <div class="view" id="view-subtrip-done">
+      <div class="scroll-body">
+        <div class="success-center">
+          <div class="success-icon" style="background:var(--green-bg); border:1.5px solid var(--green-border); color:var(--green);">✓</div>
+          <div class="success-title" id="sd-title">Subtrip Delivered!</div>
+          <div class="success-sub" id="sd-store">Store Name</div>
+          <div class="success-mono" id="sd-time">12:00 PM · 11 Apr 2024</div>
+        </div>
+
+        <div class="section" style="margin-top:16px;">
+          <div class="section-label">DELIVERY PROOF</div>
+          <div class="card">
+            <div class="info-row">
+              <span class="info-label">Items Delivered</span>
+              <span class="info-val green" id="sd-items">0 units</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">OTP Verified</span>
+              <span class="badge badge-green" id="sd-otp">0000 ✓</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Receiver Sign</span>
+              <span class="badge badge-green">CAPTURED</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Delivered At</span>
+              <span class="info-val mono" id="sd-delivered-at">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div class="section-label" style="margin-bottom:0;">TRIP PROGRESS</div>
+            <span style="font-size:11px; color:var(--amber); font-family:var(--mono);" id="sd-prog-label">1/4</span>
+          </div>
+          <div class="prog-wrap" style="margin-bottom:14px;"><div class="prog-fill green" id="sd-progress" style="width:25%"></div></div>
+          <div id="sd-subtrip-list"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" id="next-subtrip-btn" onclick="nextSubtrip()">Start Next Subtrip →</button>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: END TRIP ======================== -->
+    <div class="view" id="view-end-trip">
+      <div class="scroll-body">
+        <div class="success-center">
+          <div class="success-icon" style="background:var(--amber-bg); border:1.5px solid var(--amber-border); color:var(--amber); font-size:28px;">★</div>
+          <div class="success-title">All Deliveries Complete!</div>
+          <div class="success-sub" id="et-trip-id">TRIP-2024-0847</div>
+          <div class="success-mono" id="et-time">Completed at 1:34 PM</div>
+        </div>
+
+        <div class="section" style="margin-top:16px;">
+          <div class="stat-grid" id="et-stats"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">DELIVERY TIMELINE</div>
+          <div class="timeline" id="et-timeline"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-label">TRIP SUMMARY</div>
+          <div class="card" id="et-summary"></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-primary" onclick="goto('pod')">END TRIP &amp; SUBMIT REPORT</button>
+        <div style="text-align:center; margin-top:6px; font-size:11px; color:var(--text3);">This will lock the trip and generate POD</div>
+      </div>
+    </div>
+
+    <!-- ======================== VIEW: POD SUBMITTED ======================== -->
+    <div class="view" id="view-pod">
+      <div class="scroll-body">
+        <div class="success-center">
+          <div class="success-icon" style="background:var(--blue-bg); border:1.5px solid var(--blue-border); color:var(--blue); font-size:22px;">✔</div>
+          <div class="success-title">POD Generated</div>
+          <div class="success-sub">Trip locked & submitted</div>
+          <div class="success-mono" id="pod-trip-id">TRIP-2024-0847</div>
+        </div>
+        <div class="section" style="margin-top:16px;">
+          <div class="section-label">PROOF OF DELIVERY</div>
+          <div class="card" id="pod-info"></div>
+        </div>
+        <div class="section">
+          <div class="section-label">SUBTRIP RECEIPTS</div>
+          <div id="pod-receipts"></div>
+        </div>
+        <div class="section">
+          <div style="background:var(--bg2); border:1px dashed var(--border2); border-radius:var(--radius); padding:16px; text-align:center;">
+            <div style="font-size:22px; color:var(--amber); font-weight:700; font-family:var(--mono);" id="pod-ref">POD-2024-0847-DONE</div>
+            <div style="font-size:11px; color:var(--text3); font-family:var(--mono); margin-top:4px;">Reference Number</div>
+          </div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+      <div class="bottom-actions">
+        <button class="btn btn-secondary" onclick="resetApp()">← Back to Home</button>
+      </div>
+    </div>
+
+  </div><!-- end phone-screen -->
+  <div class="phone-home-bar"></div>
+</div>
+
+<script>
+/* =========================================================
+   STATIC DATA
+   ========================================================= */
+const DATA = {
+  driver: {
+    name: "Rajesh Kumar",
+    id: "DRV-00482",
+    license: "MH04-2021-0034782",
+    initials: "RK",
+    phone: "+91 98123 45678"
+  },
+  vehicle: {
+    truckNo: "MH04-AB-1234",
+    capacity: "8.5 Tons",
+    type: "Heavy Goods Vehicle",
+    gpsId: "GPS-7821"
+  },
+  trip: {
+    id: "TRIP-2024-0847",
+    date: "11 Apr 2024",
+    origin: "JSFC Warehouse, Andheri East",
+    supervisorOtp: "4782",
+    totalUnits: 8500,
+    grossWeight: "8.2 Tons",
+    totalSKUs: 24
+  },
+  subtrips: [
+    {
+      id: 1,
+      store: "City Mart",
+      location: "Andheri West",
+      address: "Shop 4, Lokhandwala Complex, Andheri W",
+      storeCode: "CM-AND-019",
+      contact: "Priya Mehta",
+      contactPhone: "+91 97xxx",
+      distance: "12.4 km",
+      eta: "~22 min",
+      otp: "5531",
+      totalUnits: 2400,
+      items: [
+        { sku: "SKU-003", name: "Biscuit Pack 200g", qty: 800 },
+        { sku: "SKU-011", name: "Chips 150g", qty: 960 },
+        { sku: "SKU-019", name: "Juice Tetrapak 200ml", qty: 640 }
+      ],
+      deliveredAt: null, deliveryTime: "09:12 AM"
+    },
+    {
+      id: 2,
+      store: "SuperStore",
+      location: "Bandra West",
+      address: "Plot 12, Linking Road, Bandra W",
+      storeCode: "SS-BDR-042",
+      contact: "Amit Sharma",
+      contactPhone: "+91 98xxx",
+      distance: "18.1 km",
+      eta: "~18 min",
+      otp: "7238",
+      totalUnits: 1800,
+      items: [
+        { sku: "SKU-001", name: "Noodles 75g x12", qty: 720 },
+        { sku: "SKU-008", name: "Chips 150g", qty: 480 },
+        { sku: "SKU-015", name: "Energy Drink 250ml", qty: 600 }
+      ],
+      deliveredAt: null, deliveryTime: "10:38 AM"
+    },
+    {
+      id: 3,
+      store: "FreshMart",
+      location: "Dadar West",
+      address: "42-B, Ranade Road, Dadar W",
+      storeCode: "FM-DDR-007",
+      contact: "Suresh Patil",
+      contactPhone: "+91 96xxx",
+      distance: "24.7 km",
+      eta: "~25 min",
+      otp: "3390",
+      totalUnits: 3200,
+      items: [
+        { sku: "SKU-002", name: "Atta 5kg", qty: 400 },
+        { sku: "SKU-007", name: "Rice 1kg", qty: 1200 },
+        { sku: "SKU-013", name: "Dal Packet 500g", qty: 960 },
+        { sku: "SKU-022", name: "Oil Pouch 500ml", qty: 640 }
+      ],
+      deliveredAt: null, deliveryTime: "12:04 PM"
+    },
+    {
+      id: 4,
+      store: "QuickShop",
+      location: "Sion",
+      address: "17, Sion Circle, Sion East",
+      storeCode: "QS-SIO-033",
+      contact: "Deepa Nair",
+      contactPhone: "+91 95xxx",
+      distance: "31.2 km",
+      eta: "~28 min",
+      otp: "9015",
+      totalUnits: 1100,
+      items: [
+        { sku: "SKU-005", name: "Soap Bar 100g x6", qty: 360 },
+        { sku: "SKU-017", name: "Shampoo 200ml", qty: 420 },
+        { sku: "SKU-021", name: "Toothpaste 150g", qty: 320 }
+      ],
+      deliveredAt: null, deliveryTime: "01:34 PM"
+    }
+  ]
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const STATE = {
+  currentView: 'home',
+  tripStarted: false,
+  currentSubtripIndex: 0,
+  completedSubtrips: 0,
+  otpEntered: '',
+  dotpEntered: '',
+  checklist: [false, false, false, false],
+  checklistLabels: [
+    "Truck loaded & cargo doors sealed",
+    "Invoice copies received & verified",
+    "OTP verified from supervisor",
+    "GPS device active & tracking"
+  ],
+  tripStartTime: null,
+  tripEndTime: null
+};
+
+/* =========================================================
+   NAVIGATION
+   ========================================================= */
+function goto(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + viewId).classList.add('active');
+  STATE.currentView = viewId;
+  renderView(viewId);
+}
+
+/* =========================================================
+   CLOCK
+   ========================================================= */
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  document.getElementById('clockTime').textContent = h + ':' + m;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* =========================================================
+   TOAST
+   ========================================================= */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* =========================================================
+   RENDER VIEWS
+   ========================================================= */
+function renderView(viewId) {
+  switch(viewId) {
+    case 'home': renderHome(); break;
+    case 'trip-details': renderTripDetails(); break;
+    case 'loading': renderLoading(); break;
+    case 'active-trip': renderActiveTrip(); break;
+    case 'arrived': renderArrived(); break;
+    case 'subtrip-done': renderSubtripDone(); break;
+    case 'end-trip': renderEndTrip(); break;
+    case 'pod': renderPOD(); break;
+  }
+}
+
+/* =========================================================
+   HOME
+   ========================================================= */
+function renderHome() {
+  const done = STATE.completedSubtrips;
+  const total = DATA.subtrips.length;
+  const pct = Math.round((done / total) * 100);
+
+  document.getElementById('home-driver-name').textContent = DATA.driver.name;
+  document.getElementById('home-driver-license').textContent = 'DL: ' + DATA.driver.license;
+  document.getElementById('home-avatar').textContent = DATA.driver.initials;
+  document.getElementById('home-trip-id').textContent = DATA.trip.id;
+  document.getElementById('home-trip-origin').textContent = 'Origin: ' + DATA.trip.origin;
+  document.getElementById('home-truck').textContent = DATA.vehicle.truckNo;
+  document.getElementById('home-capacity').textContent = DATA.vehicle.capacity;
+  document.getElementById('home-driver-id').textContent = DATA.driver.id;
+
+  const statusBadge = document.getElementById('home-trip-status');
+  if (!STATE.tripStarted) {
+    statusBadge.textContent = 'PENDING';
+    statusBadge.className = 'badge badge-amber';
+  } else if (done < total) {
+    statusBadge.textContent = 'IN PROGRESS';
+    statusBadge.className = 'badge badge-green badge-dot';
+  } else {
+    statusBadge.textContent = 'COMPLETED';
+    statusBadge.className = 'badge badge-blue';
+  }
+
+  document.getElementById('home-progress').style.width = pct + '%';
+  document.getElementById('home-prog-text').textContent = done + ' / ' + total + ' delivered';
+  document.getElementById('home-prog-pct').textContent = pct + '%';
+
+  document.getElementById('home-meta-tags').innerHTML =
+    `<div class="meta-tag">${total} Stops</div>
+     <div class="meta-tag">${DATA.vehicle.truckNo}</div>
+     <div class="meta-tag">${DATA.trip.totalUnits.toLocaleString()} units</div>`;
+
+  document.getElementById('home-stats').innerHTML =
+    `<div class="stat-box"><div class="stat-label">SUBTRIPS</div><div class="stat-val amber">${total}</div></div>
+     <div class="stat-box"><div class="stat-label">DELIVERED</div><div class="stat-val green">${done}</div></div>
+     <div class="stat-box"><div class="stat-label">TOTAL UNITS</div><div class="stat-val">${DATA.trip.totalUnits.toLocaleString()}</div></div>
+     <div class="stat-box"><div class="stat-label">WEIGHT</div><div class="stat-val blue">${DATA.trip.grossWeight}</div></div>`;
+}
+
+/* =========================================================
+   TRIP DETAILS
+   ========================================================= */
+function renderTripDetails() {
+  document.getElementById('td-sub').textContent = DATA.trip.id;
+
+  const status = document.getElementById('td-status');
+  if (!STATE.tripStarted) {
+    status.textContent = 'NOT STARTED'; status.className = 'badge badge-amber';
+  } else if (STATE.completedSubtrips < DATA.subtrips.length) {
+    status.textContent = 'IN PROGRESS'; status.className = 'badge badge-green badge-dot';
+  } else {
+    status.textContent = 'COMPLETED'; status.className = 'badge badge-blue';
+  }
+
+  // Map
+  renderRouteMap('td-map');
+
+  // Subtrip list
+  document.getElementById('td-subtrip-list').innerHTML = DATA.subtrips.map((s, i) => {
+    let numClass = 'sub-num-queued', numContent = s.id;
+    let badgeHtml = '<span class="badge badge-gray">QUEUED</span>';
+    if (i < STATE.completedSubtrips) {
+      numClass = 'sub-num-done'; numContent = '✓';
+      badgeHtml = '<span class="badge badge-green">DONE</span>';
+    } else if (STATE.tripStarted && i === STATE.currentSubtripIndex) {
+      numClass = 'sub-num-active'; numContent = s.id;
+      badgeHtml = '<span class="badge badge-amber">ACTIVE</span>';
+    }
+    return `<div class="sub-row">
+      <div class="sub-num ${numClass}">${numContent}</div>
+      <div class="sub-info">
+        <div class="sub-name ${i > STATE.completedSubtrips && !STATE.tripStarted ? '' : i < STATE.completedSubtrips ? '' : ''}">${s.store} — ${s.location}</div>
+        <div class="sub-meta">
+          <span>${s.distance}</span><span>·</span><span>${s.totalUnits.toLocaleString()} units</span>
+        </div>
+      </div>
+      ${badgeHtml}
+    </div>`;
+  }).join('');
+
+  // Info card
+  document.getElementById('td-info').innerHTML =
+    `<div class="info-row"><span class="info-label">Trip ID</span><span class="info-val mono">${DATA.trip.id}</span></div>
+     <div class="info-row"><span class="info-label">Date</span><span class="info-val">${DATA.trip.date}</span></div>
+     <div class="info-row"><span class="info-label">Origin</span><span class="info-val">${DATA.trip.origin}</span></div>
+     <div class="info-row"><span class="info-label">Total SKUs</span><span class="info-val">${DATA.trip.totalSKUs}</span></div>
+     <div class="info-row"><span class="info-label">Gross Weight</span><span class="info-val">${DATA.trip.grossWeight}</span></div>`;
+
+  // Action button
+  const btn = document.getElementById('td-action-btn');
+  if (!STATE.tripStarted) {
+    btn.textContent = 'Proceed to Load Truck →';
+    btn.onclick = () => goto('loading');
+    btn.className = 'btn btn-primary';
+    btn.disabled = false;
+  } else if (STATE.completedSubtrips < DATA.subtrips.length) {
+    btn.textContent = 'Continue Active Trip →';
+    btn.onclick = () => goto('active-trip');
+    btn.className = 'btn btn-primary';
+    btn.disabled = false;
+  } else {
+    btn.textContent = 'Review & End Trip →';
+    btn.onclick = () => goto('end-trip');
+    btn.className = 'btn btn-primary';
+    btn.disabled = false;
+  }
+}
+
+/* =========================================================
+   ROUTE MAP
+   ========================================================= */
+function renderRouteMap(containerId) {
+  const c = document.getElementById(containerId);
+  const total = DATA.subtrips.length;
+  const done = STATE.completedSubtrips;
+  const w = c.clientWidth || 300;
+  const h = 110;
+  const xStep = w / (total + 2);
+  const originX = xStep;
+  const originY = h / 2;
+
+  let html = `<div class="map-grid-line-h" style="top:33%"></div>
+              <div class="map-grid-line-h" style="top:66%"></div>
+              <div class="map-grid-line-v" style="left:25%"></div>
+              <div class="map-grid-line-v" style="left:50%"></div>
+              <div class="map-grid-line-v" style="left:75%"></div>`;
+
+  const positions = DATA.subtrips.map((_, i) => ({
+    x: originX + xStep * (i + 1.5),
+    y: h * (0.3 + 0.4 * ((i % 2 === 0) ? 0.3 : 0.7))
+  }));
+
+  let lastX = originX, lastY = originY;
+  positions.forEach((pos, i) => {
+    const dx = pos.x - lastX, dy = pos.y - lastY;
+    const len = Math.sqrt(dx*dx + dy*dy);
+    const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+    const color = i < done ? 'var(--green)' : i === STATE.currentSubtripIndex && STATE.tripStarted ? 'var(--amber)' : 'var(--border2)';
+    html += `<div class="map-route-line" style="left:${lastX}px;top:${lastY}px;width:${len}px;transform:rotate(${angle}deg);background:${color};opacity:0.7;"></div>`;
+    lastX = pos.x; lastY = pos.y;
+  });
+
+  html += `<div class="map-dot map-dot-origin" style="left:${originX - 6}px;top:${originY - 6}px;"></div>
+           <div class="map-label" style="left:${originX - 10}px;top:${originY + 8}px;">JSFC</div>`;
+
+  positions.forEach((pos, i) => {
+    const isActive = STATE.tripStarted && i === STATE.currentSubtripIndex;
+    const isDone = i < done;
+    const cls = isDone ? 'map-dot-store' : isActive ? 'map-dot-active' : 'map-dot';
+    const size = isActive ? 10 : 8;
+    const bg = isDone ? 'var(--green)' : isActive ? 'var(--amber)' : 'var(--border2)';
+    const dotCls = isDone ? 'map-dot map-dot-store' : isActive ? 'map-dot map-dot-active' : 'map-dot';
+    html += `<div class="${dotCls}" style="left:${pos.x - size/2}px;top:${pos.y - size/2}px;width:${size}px;height:${size}px;background:${isDone?'var(--green)':isActive?'var(--amber)':'var(--bg4)'};border:1px solid ${isDone?'var(--green-border)':isActive?'var(--amber-border)':'var(--border)'};"></div>
+             <div class="map-label" style="left:${pos.x - 8}px;top:${pos.y + 7}px;">S${i+1}</div>`;
+  });
+
+  c.innerHTML = html;
+}
+
+/* =========================================================
+   LOADING / OTP
+   ========================================================= */
+let otpValue = '';
+
+function renderLoading() {
+  document.getElementById('load-summary').innerHTML =
+    `<div class="info-row"><span class="info-label">Total SKUs</span><span class="info-val">${DATA.trip.totalSKUs} items</span></div>
+     <div class="info-row"><span class="info-label">Total Units</span><span class="info-val amber">${DATA.trip.totalUnits.toLocaleString()}</span></div>
+     <div class="info-row"><span class="info-label">Gross Weight</span><span class="info-val">${DATA.trip.grossWeight}</span></div>
+     <div class="info-row"><span class="info-label">Vehicle</span><span class="info-val mono">${DATA.vehicle.truckNo}</span></div>
+     <div class="info-row"><span class="info-label">GPS Unit</span><span class="info-val mono">${DATA.vehicle.gpsId}</span></div>`;
+
+  otpValue = '';
+  renderOTP();
+  renderChecklist();
+  checkStartEnabled();
+}
+
+function renderOTP() {
+  for (let i = 0; i < 4; i++) {
+    const box = document.getElementById('otp' + i);
+    if (otpValue[i]) {
+      box.textContent = otpValue[i];
+      box.classList.add('filled');
+      box.classList.remove('cursor');
+    } else {
+      box.textContent = '_';
+      box.classList.remove('filled');
+      box.classList.toggle('cursor', i === otpValue.length);
+    }
+  }
+}
+
+function otpInput(digit) {
+  if (otpValue.length >= 4) return;
+  otpValue += digit;
+  renderOTP();
+  if (otpValue.length === 4) {
+    if (otpValue === DATA.trip.supervisorOtp) {
+      showToast('✓ OTP verified successfully!');
+      STATE.checklist[2] = true;
+      renderChecklist();
+    } else {
+      showToast('✗ Incorrect OTP. Try again.');
+      setTimeout(() => { otpValue = ''; renderOTP(); }, 900);
+    }
+    checkStartEnabled();
+  }
+}
+function otpClear() { otpValue = ''; STATE.checklist[2] = false; renderOTP(); renderChecklist(); checkStartEnabled(); }
+function otpBackspace() { otpValue = otpValue.slice(0,-1); renderOTP(); checkStartEnabled(); }
+
+function renderChecklist() {
+  document.getElementById('load-checklist').innerHTML = STATE.checklistLabels.map((label, i) =>
+    `<div class="check-row" onclick="toggleCheck(${i})">
+       <div class="check-box ${STATE.checklist[i]?'checked':''}" id="chk-${i}">
+         ${STATE.checklist[i]?'<span style="color:var(--green);font-size:12px;">✓</span>':''}
+       </div>
+       <span class="check-label ${STATE.checklist[i]?'done':''}">${label}</span>
+     </div>`
+  ).join('');
+}
+
+function toggleCheck(i) {
+  if (i === 2) return; // OTP-controlled
+  STATE.checklist[i] = !STATE.checklist[i];
+  renderChecklist();
+  checkStartEnabled();
+}
+
+function checkStartEnabled() {
+  const allDone = STATE.checklist.every(Boolean);
+  const btn = document.getElementById('start-trip-btn');
+  const hint = document.getElementById('start-trip-hint');
+  btn.disabled = !allDone;
+  if (allDone) {
+    hint.textContent = 'Ready to start!';
+    hint.style.color = 'var(--green)';
+  } else {
+    hint.textContent = 'Complete OTP + all checklist items';
+    hint.style.color = 'var(--text3)';
+  }
+}
+
+function startTrip() {
+  STATE.tripStarted = true;
+  STATE.currentSubtripIndex = 0;
+  STATE.tripStartTime = new Date();
+  showToast('🚛 Trip started! Navigate to first stop.');
+  setTimeout(() => goto('active-trip'), 800);
+}
+
+/* =========================================================
+   ACTIVE TRIP
+   ========================================================= */
+function renderActiveTrip() {
+  const done = STATE.completedSubtrips;
+  const total = DATA.subtrips.length;
+  const pct = Math.round((done / total) * 100);
+  const current = DATA.subtrips[STATE.currentSubtripIndex];
+
+  document.getElementById('at-trip-id').textContent = DATA.trip.id;
+  document.getElementById('at-prog-label').textContent = done + ' / ' + total;
+  document.getElementById('at-progress').style.width = pct + '%';
+
+  document.getElementById('at-current-card').innerHTML =
+    `<div class="card-header">
+       <div>
+         <div style="font-size:12px;color:var(--amber);font-family:var(--mono);font-weight:500;">SUBTRIP ${current.id} OF ${total}</div>
+         <div class="card-title">${current.store} — ${current.location}</div>
+         <div class="card-sub">${current.address}</div>
+       </div>
+       <span class="badge badge-amber">EN ROUTE</span>
+     </div>
+     <div class="map-mock" id="at-map" style="margin-bottom:10px;"></div>
+     <div class="eta-strip">
+       <div class="eta-box"><div class="eta-box-label">DISTANCE</div><div class="eta-box-val">${current.distance}</div></div>
+       <div class="eta-box"><div class="eta-box-label">ETA</div><div class="eta-box-val amber">${current.eta}</div></div>
+       <div class="eta-box"><div class="eta-box-label">UNITS</div><div class="eta-box-val">${current.totalUnits.toLocaleString()}</div></div>
+     </div>`;
+
+  setTimeout(() => renderRouteMap('at-map'), 10);
+
+  document.getElementById('at-subtrip-list').innerHTML = DATA.subtrips.map((s, i) => {
+    let numClass = 'sub-num-queued', numContent = s.id;
+    let badgeHtml = '<span class="badge badge-gray">QUEUED</span>';
+    if (i < done) {
+      numClass = 'sub-num-done'; numContent = '✓';
+      badgeHtml = '<span class="badge badge-green">DONE</span>';
+    } else if (i === STATE.currentSubtripIndex) {
+      numClass = 'sub-num-active'; numContent = s.id;
+      badgeHtml = '<span class="badge badge-amber">ACTIVE</span>';
+    }
+    return `<div class="sub-row">
+      <div class="sub-num ${numClass}">${numContent}</div>
+      <div class="sub-info">
+        <div class="sub-name ${i > STATE.currentSubtripIndex ? 'muted' : ''}">${s.store} — ${s.location}</div>
+        <div class="sub-meta"><span>${s.distance}</span><span>·</span><span>${s.totalUnits.toLocaleString()} units</span></div>
+      </div>
+      ${badgeHtml}
+    </div>`;
+  }).join('');
+}
+
+/* =========================================================
+   ARRIVED AT STORE
+   ========================================================= */
+let dotpValue = '';
+
+function arriveAtStore() {
+  dotpValue = '';
+  goto('arrived');
+}
+
+function renderArrived() {
+  const s = DATA.subtrips[STATE.currentSubtripIndex];
+  document.getElementById('arr-store-name').textContent = s.store + ' — ' + s.location;
+  document.getElementById('arr-subtrip-label').textContent = 'Subtrip ' + s.id + ' of ' + DATA.subtrips.length;
+  document.getElementById('arr-store-info').innerHTML =
+    `<div class="info-row"><span class="info-label">Store Code</span><span class="info-val mono">${s.storeCode}</span></div>
+     <div class="info-row"><span class="info-label">Address</span><span class="info-val">${s.address}</span></div>
+     <div class="info-row"><span class="info-label">Contact</span><span class="info-val">${s.contact} (${s.contactPhone})</span></div>
+     <div class="info-row"><span class="info-label">Total Units</span><span class="info-val amber">${s.totalUnits.toLocaleString()}</span></div>`;
+
+  document.getElementById('arr-items-list').innerHTML = s.items.map(item =>
+    `<div class="item-row">
+       <div class="sku-tag">${item.sku}</div>
+       <div class="item-name">${item.name}</div>
+       <div class="item-qty">${item.qty}</div>
+     </div>`
+  ).join('');
+
+  document.getElementById('dotp-hint').innerHTML = `Store OTP: <strong style="color:var(--amber);">${s.otp}</strong>`;
+  dotpValue = '';
+  renderDOTP();
+  document.getElementById('end-subtrip-btn').disabled = true;
+}
+
+function renderDOTP() {
+  for (let i = 0; i < 4; i++) {
+    const box = document.getElementById('dotp' + i);
+    if (dotpValue[i]) {
+      box.textContent = dotpValue[i];
+      box.classList.add('filled');
+      box.classList.remove('cursor');
+    } else {
+      box.textContent = '_';
+      box.classList.remove('filled');
+      box.classList.toggle('cursor', i === dotpValue.length);
+    }
+  }
+}
+
+function dotpInput(digit) {
+  if (dotpValue.length >= 4) return;
+  dotpValue += digit;
+  renderDOTP();
+  if (dotpValue.length === 4) {
+    const s = DATA.subtrips[STATE.currentSubtripIndex];
+    if (dotpValue === s.otp) {
+      showToast('✓ Store OTP verified!');
+      document.getElementById('end-subtrip-btn').disabled = false;
+    } else {
+      showToast('✗ Wrong OTP. Try again.');
+      setTimeout(() => { dotpValue = ''; renderDOTP(); document.getElementById('end-subtrip-btn').disabled = true; }, 900);
+    }
+  }
+}
+function dotpClear() { dotpValue = ''; renderDOTP(); document.getElementById('end-subtrip-btn').disabled = true; }
+function dotpBackspace() { dotpValue = dotpValue.slice(0,-1); renderDOTP(); if (dotpValue.length < 4) document.getElementById('end-subtrip-btn').disabled = true; }
+
+/* =========================================================
+   END SUBTRIP
+   ========================================================= */
+function endSubtrip() {
+  const s = DATA.subtrips[STATE.currentSubtripIndex];
+  s.deliveredAt = new Date();
+  STATE.completedSubtrips++;
+  goto('subtrip-done');
+}
+
+function renderSubtripDone() {
+  const i = STATE.completedSubtrips - 1;
+  const s = DATA.subtrips[i];
+  const total = DATA.subtrips.length;
+  const pct = Math.round((STATE.completedSubtrips / total) * 100);
+
+  document.getElementById('sd-title').textContent = STATE.completedSubtrips === total ? 'All Subtrips Delivered!' : 'Subtrip Delivered!';
+  document.getElementById('sd-store').textContent = s.store + ' — ' + s.location;
+  document.getElementById('sd-time').textContent = s.deliveryTime + ' · ' + DATA.trip.date;
+  document.getElementById('sd-items').textContent = s.totalUnits.toLocaleString() + ' units';
+  document.getElementById('sd-otp').textContent = s.otp + ' ✓';
+  document.getElementById('sd-delivered-at').textContent = s.deliveryTime;
+
+  document.getElementById('sd-prog-label').textContent = STATE.completedSubtrips + '/' + total;
+  document.getElementById('sd-progress').style.width = pct + '%';
+
+  document.getElementById('sd-subtrip-list').innerHTML = DATA.subtrips.map((sub, idx) => {
+    let numClass = 'sub-num-queued', numContent = sub.id;
+    let badgeHtml = '<span class="badge badge-gray">QUEUED</span>';
+    if (idx < STATE.completedSubtrips) {
+      numClass = 'sub-num-done'; numContent = '✓';
+      badgeHtml = '<span class="badge badge-green">DONE</span>';
+    } else if (idx === STATE.currentSubtripIndex) {
+      numClass = 'sub-num-active';
+      badgeHtml = '<span class="badge badge-amber">NEXT</span>';
+    }
+    return `<div class="sub-row">
+      <div class="sub-num ${numClass}">${numContent}</div>
+      <div class="sub-info">
+        <div class="sub-name ${idx >= STATE.completedSubtrips && idx !== STATE.currentSubtripIndex ? 'muted' : ''}">${sub.store} — ${sub.location}</div>
+        <div class="sub-meta"><span>${sub.totalUnits.toLocaleString()} units</span></div>
+      </div>
+      ${badgeHtml}
+    </div>`;
+  }).join('');
+
+  const nextBtn = document.getElementById('next-subtrip-btn');
+  if (STATE.completedSubtrips >= total) {
+    nextBtn.textContent = 'View Trip Summary →';
+    nextBtn.onclick = () => goto('end-trip');
+  } else {
+    nextBtn.textContent = 'Start Next Subtrip →';
+    nextBtn.onclick = () => nextSubtrip();
+  }
+}
+
+function nextSubtrip() {
+  STATE.currentSubtripIndex = STATE.completedSubtrips;
+  goto('active-trip');
+}
+
+/* =========================================================
+   END TRIP
+   ========================================================= */
+function renderEndTrip() {
+  STATE.tripEndTime = new Date();
+  document.getElementById('et-trip-id').textContent = DATA.trip.id;
+  document.getElementById('et-time').textContent = 'Completed at ' + DATA.subtrips[DATA.subtrips.length - 1].deliveryTime;
+
+  document.getElementById('et-stats').innerHTML =
+    `<div class="stat-box"><div class="stat-label">SUBTRIPS</div><div class="stat-val green">4/4</div></div>
+     <div class="stat-box"><div class="stat-label">TOTAL UNITS</div><div class="stat-val amber">${DATA.trip.totalUnits.toLocaleString()}</div></div>
+     <div class="stat-box"><div class="stat-label">DISTANCE</div><div class="stat-val">31.2 km</div></div>
+     <div class="stat-box"><div class="stat-label">DURATION</div><div class="stat-val blue">4h 22m</div></div>`;
+
+  document.getElementById('et-timeline').innerHTML = DATA.subtrips.map((s, i) =>
+    `<div class="tl-item">
+       <div class="tl-left">
+         <div class="tl-dot tl-dot-green"></div>
+         ${i < DATA.subtrips.length - 1 ? '<div class="tl-line"></div>' : ''}
+       </div>
+       <div class="tl-content">
+         <div class="tl-title">${s.store} — ${s.location}</div>
+         <div class="tl-sub">${s.deliveryTime} · ${s.totalUnits.toLocaleString()} units · OTP ${s.otp}</div>
+       </div>
+     </div>`
+  ).join('');
+
+  document.getElementById('et-summary').innerHTML =
+    `<div class="info-row"><span class="info-label">Trip ID</span><span class="info-val mono">${DATA.trip.id}</span></div>
+     <div class="info-row"><span class="info-label">Driver</span><span class="info-val">${DATA.driver.name}</span></div>
+     <div class="info-row"><span class="info-label">Vehicle</span><span class="info-val mono">${DATA.vehicle.truckNo}</span></div>
+     <div class="info-row"><span class="info-label">Departed</span><span class="info-val mono">09:00 AM</span></div>
+     <div class="info-row"><span class="info-label">Completed</span><span class="info-val mono green">${DATA.subtrips[DATA.subtrips.length-1].deliveryTime}</span></div>`;
+}
+
+/* =========================================================
+   POD
+   ========================================================= */
+function renderPOD() {
+  document.getElementById('pod-trip-id').textContent = DATA.trip.id;
+  document.getElementById('pod-ref').textContent = 'POD-2024-0847-DONE';
+
+  document.getElementById('pod-info').innerHTML =
+    `<div class="info-row"><span class="info-label">Status</span><span class="badge badge-green">TRIP LOCKED</span></div>
+     <div class="info-row"><span class="info-label">Trip ID</span><span class="info-val mono">${DATA.trip.id}</span></div>
+     <div class="info-row"><span class="info-label">Driver</span><span class="info-val">${DATA.driver.name} (${DATA.driver.id})</span></div>
+     <div class="info-row"><span class="info-label">Submitted</span><span class="info-val mono">${DATA.subtrips[DATA.subtrips.length-1].deliveryTime}</span></div>`;
+
+  document.getElementById('pod-receipts').innerHTML = DATA.subtrips.map(s =>
+    `<div class="sub-row">
+       <div class="sub-num sub-num-done">✓</div>
+       <div class="sub-info">
+         <div class="sub-name">${s.store} — ${s.location}</div>
+         <div class="sub-meta"><span>OTP: ${s.otp}</span><span>·</span><span>${s.totalUnits.toLocaleString()} units</span><span>·</span><span>${s.deliveryTime}</span></div>
+       </div>
+     </div>`
+  ).join('');
+}
+
+/* =========================================================
+   RESET APP
+   ========================================================= */
+function resetApp() {
+  STATE.tripStarted = false;
+  STATE.currentSubtripIndex = 0;
+  STATE.completedSubtrips = 0;
+  STATE.checklist = [false, false, false, false];
+  STATE.otpEntered = '';
+  STATE.dotpEntered = '';
+  otpValue = '';
+  dotpValue = '';
+  DATA.subtrips.forEach(s => s.deliveredAt = null);
+  goto('home');
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+renderHome();
+</script>
+</body>
+</html>
